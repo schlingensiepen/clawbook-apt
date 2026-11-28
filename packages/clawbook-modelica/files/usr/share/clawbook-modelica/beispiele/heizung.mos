@@ -1,0 +1,11 @@
+// Simulates the heating system without a user interface:
+//   omc /usr/share/clawbook-modelica/beispiele/heizung.mos
+// Result file Heizung_res.mat in the current directory.
+loadFile("/usr/share/clawbook-modelica/beispiele/Heizung.mo"); getErrorString();
+r := simulate(Heizung); getErrorString();
+print(r.messages);
+print("Zeit [s]  Vorlauf [degC]  Ruecklauf [degC]\n");
+for t in {0, 1000, 2000, 3000, 4000, 5000, 6000} loop
+  print(String(t) + "  " + String(val(sensor_T_forward.T, t) - 273.15) + "  "
+        + String(val(sensor_T_return.T, t) - 273.15) + "\n");
+end for;

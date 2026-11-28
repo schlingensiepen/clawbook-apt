@@ -1,0 +1,16 @@
+Package: clawbook-modelica
+Version: 0.9.0-1
+Architecture: amd64
+Maintainer: clawbook-lehre <noreply@github.com>
+Depends: omc (>= 1.27.2), omedit (>= 1.27.2), omplot (>= 1.27.2), omlibrary (>= 1.27.2), libomccpp (>= 1.27.2), python3.13
+Section: science
+Priority: optional
+Homepage: https://github.com/schlingensiepen/clawbook-apt
+X-Clawbook-Art: technik
+Description: Modelica: OpenModelica (omc, OMEdit) und OMPython
+ Technikpaket für clawbook-lehre. OpenModelica mit dem Compiler omc, der
+ grafischen Oberfläche OMEdit, OMPlot und der Modelica-Standardbibliothek
+ als unveränderte Pakete des Herausgebers; dazu OMPython in einer festen
+ Python-Umgebung unter /opt/ompython, die das Python des Systems ohne
+ Aktivieren findet. Mit Beispielen unter
+ /usr/share/clawbook-modelica/beispiele.

@@ -1,0 +1,36 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: clawbook-modelica
+Source: https://github.com/schlingensiepen/clawbook-apt
+
+Files: *
+Copyright: clawbook-lehre
+License: Apache-2.0
+ Packaging and the examples below /usr/share/clawbook-modelica. Full text:
+ /usr/share/common-licenses/Apache-2.0
+
+Files: opt/ompython/*
+Copyright: Open Source Modelica Consortium (OSMC) and the authors of the
+ bundled Python packages
+License: OSMC-PL-1.8 or AGPL-3 or BSD-3-Clause, and others
+ OMPython, at the choice of the recipient under the OSMC Public License
+ (OSMC-PL) version 1.8, the GNU AGPL version 3 or the BSD 3-clause license
+ (notice of the publisher: "OpenModelica Run-time System Public License"),
+ with its dependencies numpy, psutil, pyparsing and pyzmq from PyPI,
+ installed unchanged into a virtual environment. The list of packages is in
+ /usr/share/doc/clawbook-modelica/ompython/installed-packages.txt; the
+ license of each package is in its *.dist-info directory below
+ /opt/ompython/lib/python3.13/site-packages/.
+
+Comment:
+ OpenModelica itself is not part of this package. It is installed through
+ the dependencies omc, omc-common, libomc, libomcsimulation, libomccpp,
+ omplot, libomplot, omedit, libomsimulator, libomsensplugin and omlibrary:
+ packages of the publisher (Open Source Modelica Consortium,
+ https://openmodelica.org), taken over unchanged from
+ https://build.openmodelica.org/apt (suite trixie, component release).
+ OpenModelica is licensed under the OSMC Public License (OSMC-PL) with the
+ GNU GPL/AGPL version 3 as alternative; the Modelica Standard Library in
+ omlibrary under the BSD 3-clause license of the Modelica Association. The
+ binding notices are the copyright files of these packages
+ (/usr/share/doc/omc/copyright and so on) and the license files inside the
+ libraries.
