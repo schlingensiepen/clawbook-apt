@@ -9,7 +9,7 @@ set -euo pipefail
 
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends \
-  ca-certificates curl git unzip xz-utils dpkg-dev apt-utils gnupg gpgv \
+  ca-certificates curl git unzip xz-utils zstd dpkg-dev apt-utils gnupg gpgv \
   python3 python3-venv libstdc++6 >/dev/null
 
 GNUPGHOME=$(mktemp -d)

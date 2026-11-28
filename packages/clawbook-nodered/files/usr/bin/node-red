@@ -2,4 +2,11 @@
 # Node-RED (clawbook-nodered) with the Node.js of the clawbook image.
 # The service runs as student on 127.0.0.1:1880; this command is for
 # running a second instance by hand (e.g. node-red -p 1881 -u /tmp/nr).
+if ! command -v node >/dev/null 2>&1; then
+  echo "node-red: Node.js wurde nicht gefunden." >&2
+  echo "clawbook-nodered braucht Node.js ab 22.9; es gehört zum clawbook-Image" >&2
+  echo "und ist keine Abhängigkeit des Pakets. Außerhalb des Images installieren" >&2
+  echo "Sie Node.js bitte selbst (https://nodejs.org) und starten Sie neu." >&2
+  exit 127
+fi
 exec node /usr/lib/clawbook/node-red/node_modules/node-red/red.js "$@"

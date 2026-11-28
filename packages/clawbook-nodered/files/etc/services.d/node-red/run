@@ -8,6 +8,14 @@ PATH=/command:/usr/local/bin:/usr/bin:/bin
 USER_NAME=student
 USER_HOME=/home/${USER_NAME}
 
+# Without Node.js the service cannot run. Say so once a minute instead of
+# failing every second without a clear message.
+if ! command -v node >/dev/null 2>&1; then
+  echo "node-red: Node.js wurde nicht gefunden; der Dienst startet nicht." >&2
+  echo "node-red: clawbook-nodered braucht Node.js ab 22.9 aus dem clawbook-Image." >&2
+  exec sleep 60
+fi
+
 exec s6-setuidgid "${USER_NAME}" env HOME="${USER_HOME}" NODE_RED_DISABLE_TELEMETRY=1 \
   node /usr/lib/clawbook/node-red/node_modules/node-red/red.js \
   --userDir "${USER_HOME}/.node-red" --port 1880 -D uiHost=127.0.0.1

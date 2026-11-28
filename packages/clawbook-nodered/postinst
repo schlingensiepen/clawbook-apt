@@ -6,7 +6,9 @@ SVC=node-red
 case "$1" in
   configure)
     if ! command -v node >/dev/null 2>&1 && [ ! -x /usr/local/bin/node ]; then
-      echo "clawbook-nodered: Node.js (>= 22.9) not found; the service needs the clawbook image" >&2
+      echo "clawbook-nodered: Node.js wurde nicht gefunden. Das Paket ist installiert," >&2
+      echo "clawbook-nodered: aber Node-RED startet erst, wenn Node.js ab 22.9 vorhanden ist" >&2
+      echo "clawbook-nodered: (im clawbook-Image enthalten, keine Abhängigkeit des Pakets)." >&2
     fi
     if [ -d /run/service ] && [ -x /command/s6-svscanctl ]; then
       if [ -e "/run/service/$SVC" ]; then
