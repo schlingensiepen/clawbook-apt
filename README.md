@@ -129,7 +129,8 @@ und in den Lockfiles (`requirements.txt`, `package-lock.json`).
 
 ```
 build.sh                    baut alle Pakete und das signierte Repository nach public/
-lib/                        Hilfsfunktionen (Download mit Prüfsumme, index.html)
+lib/                        Hilfsfunktionen (Download mit Prüfsumme, index.html),
+                            Versions-Bericht, Anheben von Herausgeber-Paketen
 keys/                       öffentlicher Signaturschlüssel
 packages/<paket>/
   control                   Paketfelder, u. a. X-Clawbook-Art: technik | kurs
@@ -141,8 +142,11 @@ packages/<paket>/
   versions.env, fetch.sh    Fremdbestandteile: Version, Prüfsumme, Einbau
   postinst, prerm, ...      Maintainer-Skripte, wo nötig
 upstream/<paket>.env        unverändert übernommene .deb von Herausgebern
-test/                       lokaler Test mit Docker (Bau und Installation)
-.github/workflows/          publish.yml (main → Pages), check.yml (Pull Requests)
+upstream/auto-update.txt    Herausgeber-Pakete, für die ein Workflow Pull Requests anlegt
+test/                       Test mit Docker (Bau und Installation), lokal und in der CI
+.github/workflows/          test.yml (Bau und Installationstest), check.yml (Pull
+                            Requests), publish.yml (main → Pages),
+                            check-versions.yml, upstream-update.yml (wöchentlich)
 ```
 
 `build.sh` legt die Dateien eines Pakets so ab:
@@ -158,16 +162,32 @@ Codename (`Suites: trixie`, wie oben).
 
 ## Bauen und testen
 
-Die CI baut bei jedem Push nach `main`. Sie läuft in einem
-Debian-trixie-Container, signiert mit dem Schlüssel aus den Secrets
-`APT_SIGNING_KEY` und `APT_SIGNING_FPR` und veröffentlicht nach GitHub
-Pages. Bei Pull Requests baut sie unsigniert und veröffentlicht nichts.
+Die CI veröffentlicht nur geprüfte Pakete. Bei jedem Push nach `main`
+läuft sie in drei Schritten:
 
-Lokal mit Docker:
+1. **Bauen und testen** (`test.yml`): Sie baut alle Pakete in einem
+   Debian-trixie-Container und signiert das Ergebnis mit einem
+   Wegwerf-Schlüssel. Dann startet sie einen Container aus dem
+   clawbook-Image (`ghcr.io/schlingensiepen/clawbook-lehre:latest`),
+   installiert dort alle Pakete aus dem frisch gebauten Repository und
+   führt `test/smoke.sh` aus. Dieser Schritt kennt keine Secrets.
+2. **Signieren:** Nur wenn der Test bestanden ist, prüft
+   `./build.sh --sign-only` die getesteten Dateien gegen ihren Index und
+   ersetzt Schlüssel und Signaturen durch die echten (Secrets
+   `APT_SIGNING_KEY` und `APT_SIGNING_FPR`). Veröffentlicht werden also
+   genau die Dateien, die getestet wurden.
+3. **Veröffentlichen** nach GitHub Pages.
+
+Schlägt der Test fehl, bleibt der veröffentlichte Stand, wie er war. Bei
+Pull Requests läuft nur Schritt 1 (`check.yml`). Ein Lauf bis zur
+Veröffentlichung dauert etwa zehn bis fünfzehn Minuten.
+
+Lokal mit Docker, mit denselben Skripten wie in der CI:
 
 ```sh
 test/run-docker.sh                 # bauen (Testschlüssel) und in clawbook-lehre:local testen
 ./build.sh --check                 # nur die Paketdefinitionen prüfen
+test/dotnet-environment.sh         # /etc/environment-Block von clawbook-dotnet (ohne Docker)
 ```
 
 Der lokale Bau signiert mit einem Wegwerf-Schlüssel. Das Ergebnis in
@@ -179,6 +199,31 @@ Python-Umgebung entsteht an ihrem endgültigen Ort `/opt/platformio`, denn
 eine venv lässt sich nicht verschieben.
 
 ## Versionen aktualisieren
+
+Zwei Workflows melden montags, was sich bei den Herausgebern getan hat.
+Beide veröffentlichen nichts:
+
+- **`check-versions`** vergleicht alle festgelegten Versionen
+  (`packages/*/versions.env`, `upstream/*.env`) mit den neuesten Releases.
+  Der Bericht steht in der Zusammenfassung des Laufs und in einem Issue
+  „Versions-Bericht“, das der Workflow jede Woche neu schreibt. Lokal:
+  `lib/check-versions.py`. Eine neue Variable `…_VERSION` braucht einen
+  Eintrag in `CHECKS` in diesem Skript; ein Herausgeber-Paket aus einem
+  apt-Repository braucht in seiner `.env` die Zeile
+  `CHECK_INDEX=<Adresse der Packages-Datei>`. Die Abhängigkeiten in den
+  Lockfiles prüft der Bericht nicht.
+- **`upstream-update`** legt für die Herausgeber-Pakete aus
+  `upstream/auto-update.txt` einen Pull Request an, wenn es ein neueres
+  GitHub-Release gibt. Er hebt VERSION, URL und SHA256 an. Vorher prüft
+  `lib/update-upstream.sh` die Prüfsumme gegen den Digest des Releases und
+  gegen `SHA256SUMS.txt` und dessen Signatur gegen den Schlüssel, dessen
+  Fingerabdruck in `auto-update.txt` steht. Gemergt wird von Hand. Den
+  Installationstest startet der Workflow für den Branch selbst; er steht
+  unter „Actions“ (Pull Requests eines Workflows lösen `check` nicht von
+  allein aus). Lehnen Sie einen solchen Pull Request ab, lassen Sie den
+  Branch stehen; sonst legt der Workflow ihn in der nächsten Woche neu an.
+
+Von Hand:
 
 1. In `packages/<paket>/versions.env` Version **und** Prüfsumme des
    Herausgebers eintragen. Bei PlatformIO `requirements.txt` neu erzeugen
