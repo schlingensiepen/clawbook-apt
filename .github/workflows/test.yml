@@ -1,0 +1,86 @@
+# Builds all packages and tests them where they are used: in a container
+# from the clawbook image (s6 as PID 1) all packages are installed from the
+# freshly built repository and test/smoke.sh runs. Called by check.yml
+# (pull requests) and by publish.yml (before anything is signed with the
+# real key). Uses no secrets: the build is signed with a throwaway key
+# (test/run-docker.sh, the same script as for the local test).
+name: test
+
+on:
+  workflow_call:
+    inputs:
+      upload:
+        description: Keep the tested repository as artifact "repository" (for publish.yml)
+        type: boolean
+        default: false
+      image:
+        description: clawbook image to test in
+        type: string
+        default: ghcr.io/schlingensiepen/clawbook-lehre:latest
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check package definitions
+        run: |
+          ./build.sh --check
+          test/dotnet-environment.sh
+
+      # The clawbook image (about 3.6 GB), the packages installed into it
+      # and the build need more than a runner reliably has free. These two
+      # directories are preinstalled tools this job does not use.
+      - name: Free disk space
+        run: |
+          df -h / | tail -n 1
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet
+          df -h / | tail -n 1
+
+      - name: Cache upstream downloads
+        uses: actions/cache@v6
+        with:
+          path: downloads
+          key: downloads-${{ hashFiles('packages/*/versions.env', 'packages/*/requirements.txt', 'packages/*/package-lock.json', 'upstream/*.env') }}
+          restore-keys: downloads-
+
+      - name: Pull images
+        env:
+          IMAGE: ${{ inputs.image }}
+        run: |
+          docker pull -q debian:trixie
+          docker pull -q "$IMAGE"
+          docker image inspect -f '{{.Id}} created {{.Created}}' "$IMAGE"
+
+      - name: Build (test key), install in the clawbook image, smoke test
+        env:
+          IMAGE: ${{ inputs.image }}
+        run: test/run-docker.sh "$IMAGE"
+
+      - name: Size of the repository
+        if: always()
+        run: |
+          du -sh public || true
+          ls -l public/pool/main/*/ || true
+          df -h / | tail -n 1
+
+      # Signed with the throwaway key; publish.yml replaces key and
+      # signatures (build.sh --sign-only) and publishes exactly these files.
+      - name: Keep the tested repository
+        if: inputs.upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: repository
+          path: public
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0

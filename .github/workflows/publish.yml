@@ -1,5 +1,7 @@
-# Builds all packages in Debian trixie, signs the repository with the key
-# from the repository secrets and publishes it on GitHub Pages.
+# Push to main: builds all packages, tests them installed in a container
+# from the clawbook image (test.yml) and only then signs the tested files
+# with the key from the repository secrets and publishes them on GitHub
+# Pages. A failed test publishes nothing; the pages keep their old state.
 name: publish
 
 on:
@@ -14,34 +16,40 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    container: debian:trixie
-    steps:
-      - name: Install build tools
-        run: |
-          apt-get update -qq
-          apt-get install -y -qq --no-install-recommends \
-            ca-certificates curl git unzip xz-utils zstd dpkg-dev apt-utils \
-            gnupg gpgv python3 python3-venv libstdc++6 >/dev/null
+defaults:
+  run:
+    shell: bash
 
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+    with:
+      upload: true
+
+  # The only job that sees the signing key. It runs no package code: it
+  # checks the tested files against their index and signs the index.
+  sign:
+    needs: test
+    # workflow_dispatch offers every branch; only main is published.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
       - uses: actions/checkout@v7
 
-      - name: Cache upstream downloads
-        uses: actions/cache@v6
+      - name: Fetch the tested repository
+        uses: actions/download-artifact@v8
         with:
-          path: downloads
-          key: downloads-${{ hashFiles('packages/*/versions.env', 'upstream/*.env') }}
-          restore-keys: downloads-
+          name: repository
+          path: public
 
-      - name: Build and sign
+      - name: Sign with the repository key
         env:
           APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
           APT_SIGNING_FPR: ${{ secrets.APT_SIGNING_FPR }}
         run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          ./build.sh
+          ./build.sh --sign-only
+          cmp public/clawbook-apt.asc keys/clawbook-apt.asc
           du -sh public
           ls -l public/pool/main/*/
 
@@ -50,7 +58,7 @@ jobs:
           path: public
 
   deploy:
-    needs: build
+    needs: sign
     runs-on: ubuntu-latest
     permissions:
       pages: write

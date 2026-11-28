@@ -2,8 +2,13 @@
 # Builds every package under packages/ and the signed apt repository.
 #
 # Usage: ./build.sh [--no-sign] [--check] [PACKAGE ...]
+#        ./build.sh --sign-only
 #   --check     only check the package definitions, build nothing
 #   --no-sign   build the repository without InRelease/Release.gpg
+#   --sign-only build nothing: check the repository that is already in OUT
+#               against its index, replace the public key and the
+#               signatures. The CI builds and tests with a throwaway key
+#               and then signs exactly the tested files with the real key.
 #   PACKAGE     build only these packages (default: all)
 #
 # Environment:
@@ -18,7 +23,8 @@
 #
 # Needs: bash, coreutils, curl, dpkg-dev (dpkg-deb), apt-utils, gpgv
 # (apt-ftparchive), gnupg, python3, unzip, xz-utils; for single packages
-# more (see the fetch.sh of the package).
+# more (see the fetch.sh of the package). --sign-only needs only bash,
+# coreutils, awk, gnupg and gpgv.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")" && pwd)
@@ -37,12 +43,14 @@ ARCH=amd64
 . "$ROOT/lib/common.sh"
 
 SIGN=1
+SIGN_ONLY=0
 CHECK_ONLY=0
 ONLY=()
 for a in "$@"; do
   case $a in
     --no-sign) SIGN=0 ;;
     --check) CHECK_ONLY=1 ;;
+    --sign-only) SIGN_ONLY=1 ;;
     -h|--help) sed -n '2,/^set -euo/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
     -*) echo "unknown option $a" >&2; exit 2 ;;
     *) ONLY+=("$a") ;;
@@ -52,6 +60,8 @@ done
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git -C "$ROOT" log -1 --format=%ct 2>/dev/null || date +%s)}
 
 die() { echo "build: $*" >&2; exit 1; }
+[ "$SIGN_ONLY" = 0 ] || [ "$SIGN" = 1 ] || die "--sign-only and --no-sign exclude each other"
+[ "$SIGN_ONLY" = 0 ] || [ ${#ONLY[@]} = 0 ] || die "--sign-only takes no package names"
 
 # field FILE NAME - value of a (possibly folded) field of a control file.
 field() {
@@ -145,6 +155,68 @@ PY
 for p in "${ALL[@]}"; do check_package "$p"; done
 echo "build: ${#ALL[@]} package definitions ok"
 [ "$CHECK_ONLY" = 0 ] || exit 0
+
+# --- key and signature ----------------------------------------------------------
+
+# Public key, armored and binary (for Signed-By). Run in $OUT.
+publish_key() {
+  cp "$PUBLIC_KEY" "$OUT/clawbook-apt.asc"
+  gpg --dearmor < "$PUBLIC_KEY" > "$OUT/clawbook-apt.gpg"
+}
+
+# Signs dists/$CODENAME/Release (InRelease and Release.gpg). Run in $OUT.
+sign_repository() {
+  local FPR REL out
+  require APT_SIGNING_FPR
+  FPR=${APT_SIGNING_FPR// /}
+  if [ -n "${APT_SIGNING_KEY:-}" ]; then
+    GNUPGHOME=$(mktemp -d)
+    export GNUPGHOME
+    trap 'gpgconf --kill all >/dev/null 2>&1 || true; rm -rf "$GNUPGHOME"' EXIT
+    gpg --batch --quiet --import <<<"$APT_SIGNING_KEY"
+  fi
+  gpg --batch --list-secret-keys "$FPR" >/dev/null 2>&1 || die "signing key $FPR not in keyring"
+  gpg --batch --with-colons --show-keys "$PUBLIC_KEY" | grep -q "^fpr:*$FPR:" \
+    || die "$PUBLIC_KEY does not contain the signing key $FPR"
+  REL=dists/$CODENAME
+  gpg --batch --yes --pinentry-mode loopback --local-user "$FPR" --digest-algo SHA512 \
+    --clearsign --output "$REL/InRelease" "$REL/Release"
+  gpg --batch --yes --pinentry-mode loopback --local-user "$FPR" --digest-algo SHA512 \
+    --armor --detach-sign --output "$REL/Release.gpg" "$REL/Release"
+  out=$(gpgv --keyring "$OUT/clawbook-apt.gpg" "$REL/InRelease" 2>&1) \
+    || die "InRelease does not verify against $PUBLIC_KEY: $out"
+  out=$(gpgv --keyring "$OUT/clawbook-apt.gpg" "$REL/Release.gpg" "$REL/Release" 2>&1) \
+    || die "Release.gpg does not verify against $PUBLIC_KEY: $out"
+  echo "build: signed with $FPR"
+}
+
+# Checks that the files in $OUT are the ones the index names: Release ->
+# Packages*, Packages -> every .deb, and no .deb besides them. Run in $OUT.
+verify_repository() {
+  local REL=dists/$CODENAME PKG=dists/$CODENAME/$COMPONENT/binary-$ARCH/Packages listed found
+  [ -s "$REL/Release" ] && [ -s "$PKG" ] || die "no repository in $OUT (build it first)"
+  awk -v rel="$REL" '/^SHA256:/ { on = 1; next } /^[^ ]/ { on = 0 } on { print $1 "  " rel "/" $3 }' \
+    "$REL/Release" | sha256sum -c --quiet - || die "Release does not match the index files"
+  awk '/^Filename:/ { f = $2 } /^SHA256:/ { print $2 "  " f }' "$PKG" \
+    | sha256sum -c --quiet - || die "Packages does not match the files in pool/"
+  listed=$(awk '/^Filename:/ { print $2 }' "$PKG" | sort)
+  found=$(find pool -type f | sort)
+  [ -n "$listed" ] && [ "$listed" = "$found" ] || die "pool/ holds other files than Packages names"
+}
+
+if [ "$SIGN_ONLY" = 1 ]; then
+  for tool in gpg gpgv awk sha256sum; do
+    command -v "$tool" >/dev/null || die "$tool is missing"
+  done
+  [ -d "$OUT" ] || die "no repository in $OUT (build it first)"
+  cd "$OUT"
+  verify_repository
+  rm -f "dists/$CODENAME/InRelease" "dists/$CODENAME/Release.gpg"
+  publish_key
+  sign_repository
+  echo "build: done (signed only) -> $OUT"
+  exit 0
+fi
 
 for tool in dpkg-deb apt-ftparchive gpg gpgv python3 curl xz gzip unzip; do
   command -v "$tool" >/dev/null || die "$tool is missing"
@@ -249,32 +321,9 @@ apt-ftparchive \
   release "dists/$CODENAME" > "$WORK/Release"
 mv "$WORK/Release" "dists/$CODENAME/Release"
 
-# Public key, armored and binary (for Signed-By).
-cp "$PUBLIC_KEY" "$OUT/clawbook-apt.asc"
-gpg --dearmor < "$PUBLIC_KEY" > "$OUT/clawbook-apt.gpg"
-
+publish_key
 if [ "$SIGN" = 1 ]; then
-  require APT_SIGNING_FPR
-  FPR=${APT_SIGNING_FPR// /}
-  if [ -n "${APT_SIGNING_KEY:-}" ]; then
-    GNUPGHOME=$(mktemp -d)
-    export GNUPGHOME
-    trap 'gpgconf --kill all >/dev/null 2>&1 || true; rm -rf "$GNUPGHOME"' EXIT
-    gpg --batch --quiet --import <<<"$APT_SIGNING_KEY"
-  fi
-  gpg --batch --list-secret-keys "$FPR" >/dev/null 2>&1 || die "signing key $FPR not in keyring"
-  gpg --batch --with-colons --show-keys "$PUBLIC_KEY" | grep -q "^fpr:*$FPR:" \
-    || die "$PUBLIC_KEY does not contain the signing key $FPR"
-  REL=dists/$CODENAME
-  gpg --batch --yes --pinentry-mode loopback --local-user "$FPR" --digest-algo SHA512 \
-    --clearsign --output "$REL/InRelease" "$REL/Release"
-  gpg --batch --yes --pinentry-mode loopback --local-user "$FPR" --digest-algo SHA512 \
-    --armor --detach-sign --output "$REL/Release.gpg" "$REL/Release"
-  out=$(gpgv --keyring "$OUT/clawbook-apt.gpg" "$REL/InRelease" 2>&1) \
-    || die "InRelease does not verify against $PUBLIC_KEY: $out"
-  out=$(gpgv --keyring "$OUT/clawbook-apt.gpg" "$REL/Release.gpg" "$REL/Release" 2>&1) \
-    || die "Release.gpg does not verify against $PUBLIC_KEY: $out"
-  echo "build: signed with $FPR"
+  sign_repository
 else
   echo "build: repository NOT signed (--no-sign)"
 fi
