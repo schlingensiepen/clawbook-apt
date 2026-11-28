@@ -1,0 +1,16 @@
+Package: clawbook-ifc
+Version: 0.9.0-1
+Architecture: amd64
+Maintainer: clawbook-lehre <noreply@github.com>
+Depends: python3.13, libc6 (>= 2.31), libstdc++6, libgcc-s1
+Section: science
+Priority: optional
+Homepage: https://github.com/schlingensiepen/clawbook-apt
+X-Clawbook-Art: technik
+Description: BIM/IFC: IfcOpenShell (ifcopenshell, IfcConvert)
+ Technikpaket für clawbook-lehre. IfcOpenShell zum Lesen und Schreiben von
+ IFC-Dateien: die Python-Bibliothek ifcopenshell in einer festen
+ Python-Umgebung unter /opt/ifcopenshell, die das Python des Systems ohne
+ Aktivieren findet, und das Programm IfcConvert unter /opt/ifcconvert. Mit
+ einer Beispieldatei und Beispielskripten unter
+ /usr/share/clawbook-ifc/beispiele.
