@@ -12,9 +12,14 @@ REPO_URL=${REPO_URL:-file:///srv/clawbook-apt}
 KEY_FILE=${KEY_FILE:-}
 PACKAGES=${PACKAGES:-"kurs-inf kurs-swe kurs-iot kurs-energiewender clawbook-python clawbook-craft-anything"}
 FAILS=0
+SKIPS=0
 
 ok()  { printf 'OK    %s\n' "$*"; }
 bad() { printf 'FAIL  %s\n' "$*"; FAILS=$((FAILS + 1)); }
+skip() { printf 'SKIP  %s\n' "$*"; SKIPS=$((SKIPS + 1)); }
+# The RDP screen of the image: XWayland on display :0. An image or a test
+# setup without it cannot show windows; window checks are skipped then.
+have_display() { [ -S /tmp/.X11-unix/X0 ]; }
 # check DESCRIPTION COMMAND... (command runs as student in a login shell)
 check() {
   local desc=$1 out; shift
@@ -147,7 +152,11 @@ check "omc: heating system" "mkdir -p /tmp/om-hz && cd /tmp/om-hz && omc /usr/sh
 check "OMPython (system python)" "python3 -c 'import OMPython, sys; print(OMPython.__file__)' | grep /opt/ompython/"
 check "OMPython: heating system" "cd /tmp && python3 /usr/share/clawbook-modelica/beispiele/heizung.py 2>/dev/null | tail -n 1 | grep -E '^ *6000 +[0-9.]+ +[0-9.]+' | sed 's/^ */t, forward, return: /'"
 # OMEdit on the RDP screen (XWayland): it has to survive 20 seconds.
+if ! wait_for 30 have_display; then
+  skip "OMEdit starts under XWayland: no display :0 (/tmp/.X11-unix/X0 missing)"
+else
 check "OMEdit starts under XWayland" "DISPLAY=:0 timeout 20 OMEdit /usr/share/clawbook-modelica/beispiele/Heizung.mo >/tmp/omedit.log 2>&1; rc=\$?; test \$rc = 124 && echo 'ran 20 s without crash' || { tail -n 3 /tmp/omedit.log; false; }"
+fi
 echo "== clawbook-ifc"
 check "ifcopenshell (system python)" "python3 -c 'import ifcopenshell; print(\"ifcopenshell\", ifcopenshell.version, ifcopenshell.__file__)' | grep /opt/ifcopenshell/"
 check "IfcSpace and IfcSpaceHeater" "python3 /usr/share/clawbook-ifc/beispiele/raeume-und-heizkoerper.py > /tmp/ifc.out && grep -q 'IfcSpace): 3' /tmp/ifc.out && grep -q 'IfcSpaceHeater): 3' /tmp/ifc.out && grep -c -E 'R0[123]' /tmp/ifc.out"
@@ -164,7 +173,11 @@ if [ "$(cat /usr/share/clawbook/update-beim-start.d/clawbook-craft-anything 2>/d
 else
   bad "update-beim-start.d/clawbook-craft-anything missing or wrong"
 fi
+if ! wait_for 30 have_display; then
+  skip "craft-anything window under XWayland: no display :0 (/tmp/.X11-unix/X0 missing)"
+else
 check "craft-anything window under XWayland" "DISPLAY=:0 timeout 20 craft-anything >/tmp/craft.log 2>&1; rc=\$?; test \$rc = 124 && echo 'ran 20 s without crash' || { tail -n 3 /tmp/craft.log; false; }"
+fi
 echo "== VS Code lists and course descriptions"
 ls /usr/share/clawbook/vscode-extensions.d/
 check "clawbook stand"  "clawbook stand --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(len(d[\"pakete\"]), \"Pakete,\", len(d[\"vscode\"][\"container\"][\"erweiterungen\"]), \"Erweiterungen\")'"
@@ -180,5 +193,5 @@ if ! pgrep -x postgres >/dev/null && ! pgrep -f node-red/red.js >/dev/null; then
 apt-get remove -y -q clawbook-dotnet >/dev/null 2>&1
 if ! grep -q clawbook-dotnet /etc/environment; then ok "dotnet block removed from /etc/environment"; else bad "dotnet block left in /etc/environment"; fi
 
-echo "== result: $FAILS failure(s)"
+echo "== result: $FAILS failure(s), $SKIPS skipped"
 [ "$FAILS" = 0 ]
