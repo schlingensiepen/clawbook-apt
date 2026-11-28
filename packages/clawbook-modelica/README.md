@@ -170,6 +170,10 @@ Systems an: `python3 -m venv --system-site-packages .venv` oder
 - **„Iteration variable … is inf or nan“ bei der Initialisierung** —
   die Übersetzungsoption `--tearingHeuristic=MC2` setzen (oben). Hilft
   das nicht, fehlen dem Modell meist Startwerte.
+- **„Warning: The model contains alias variables with redundant start
+  and/or conflicting nominal values“** — harmlos. Die Meldung stammt
+  aus dem Heizungsbeispiel der Bibliothek und erscheint auch bei
+  `heizung.py`; das Ergebnis stimmt.
 - **OMEdit: „could not connect to display“ oder „no Qt platform plugin
   could be initialized“** — das Terminal läuft nicht auf dem Bildschirm.
   Mit `DISPLAY=:0 OMEdit` starten und den Bildschirm über Remotedesktop
