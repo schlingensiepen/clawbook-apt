@@ -77,16 +77,23 @@ Text (`clawbook-apt.asc`) und einmal binär (`clawbook-apt.gpg`).
 | [`clawbook-iot`](packages/clawbook-iot/README.md) | mosquitto-clients, paho-mqtt | Debian | – |
 | [`clawbook-nodered`](packages/clawbook-nodered/README.md) | Node-RED als Dienst für `student` | npm (Lockfile) nach `/usr/lib/clawbook/node-red` | – |
 | [`clawbook-security`](packages/clawbook-security/README.md) | nmap, tshark, gnupg; Mitschneiden ohne sudo | Debian | – |
+| [`clawbook-modelica`](packages/clawbook-modelica/README.md) | OpenModelica 1.27 (`omc`, OMEdit, OMPlot, Modelica-Standardbibliothek), OMPython | Pakete des Herausgebers (OSMC), unverändert; OMPython von PyPI in einer festen Python-Umgebung unter `/opt/ompython` | OpenModelica.modelica-language-server |
+| [`clawbook-ifc`](packages/clawbook-ifc/README.md) | IfcOpenShell: `ifcopenshell` für Python, `IfcConvert`, Beispielhaus | PyPI in einer festen Python-Umgebung unter `/opt/ifcopenshell`; IfcConvert vom Herausgeber nach `/opt/ifcconvert` | – |
+| [`clawbook-craft-anything`](packages/clawbook-craft-anything/README.md) | Craft Anything (`craft-anything`, `craft-anything-cli`), frühe Alpha | Paket des Herausgebers (ArtCraft), unverändert | – |
 | `hurl` | unverändertes Paket des Herausgebers | GitHub-Release von Orange | – |
+| `omc`, `omc-common`, `libomc`, `libomcsimulation`, `libomccpp`, `omplot`, `libomplot`, `omedit`, `libomsimulator`, `libomsensplugin`, `omlibrary` | unveränderte Pakete des Herausgebers (OpenModelica 1.27.2) | build.openmodelica.org, Suite `trixie`, Komponente `release` | – |
+| `craft-anything` | unverändertes Paket des Herausgebers | GitHub-Release von storytold/craft-anything | – |
 
 | Kurs | Titel | Technikpakete |
 |---|---|---|
 | [`kurs-inf`](packages/kurs-inf/README.md) | Ingenieurinformatik | clawbook-spring (mit clawbook-java), clawbook-webapi, clawbook-db-sqlite |
 | [`kurs-swe`](packages/kurs-swe/README.md) | Softwareengineering | clawbook-spring, clawbook-dotnet, clawbook-db-postgres, clawbook-db-sqlite, clawbook-webapi, clawbook-modeling |
 | [`kurs-iot`](packages/kurs-iot/README.md) | IoT | clawbook-embedded, clawbook-iot, clawbook-nodered, clawbook-security, clawbook-webapi |
+| [`kurs-energiewender`](packages/kurs-energiewender/README.md) | Energie-Wender | clawbook-modelica, clawbook-ifc, clawbook-python |
 
 Die Versionen der Fremdbestandteile stehen in `packages/<paket>/versions.env`
-und in den Lockfiles (`requirements.txt`, `package-lock.json`).
+und in den Lockfiles (`requirements.txt`, `package-lock.json`), die der
+unverändert übernommenen Pakete in `upstream/<paket>.env`.
 
 ### Hinweise zu einzelnen Paketen
 
@@ -122,6 +129,30 @@ und in den Lockfiles (`requirements.txt`, `package-lock.json`).
   PlatformIO nicht. Die Kursbeschreibung von `kurs-iot` stellt die
   Erweiterung auf den mitgelieferten `pio` um
   (`platformio-ide.useBuiltinPIOCore: false`).
+- **Python-Bibliotheken unter `/opt`** (`clawbook-modelica`,
+  `clawbook-ifc`): OMPython und ifcopenshell liegen je in einer festen
+  Python-Umgebung. Eine `.pth`-Datei in
+  `/usr/lib/python3/dist-packages` hängt deren `site-packages` ans Ende
+  des Suchpfads von `python3`. So gehen `import OMPython` und
+  `import ifcopenshell` ohne Aktivieren, auch beide im selben Skript;
+  Pakete aus Debian behalten Vorrang. Eigene Umgebungen sehen die
+  Bibliotheken mit `--system-site-packages`. Beide Lockfiles halten
+  `numpy` und `pyparsing` auf derselben Version.
+- **OpenModelica:** Das Image bekommt keine fremde Paketquelle und keinen
+  fremden Schlüssel. Die elf Pakete des Herausgebers liegen unverändert
+  in diesem Repository; ihre Prüfsummen stammen aus dem Index des
+  Herausgebers, dessen Signatur beim Übernehmen geprüft wurde. Mit den
+  Abhängigkeiten aus Debian (Compiler, Qt 6) belegt die Installation
+  etwa 2,2 GB. `Modelica.Fluid.Examples.HeatingSystem` braucht in
+  OpenModelica 1.27.2 die Übersetzungsoption `--tearingHeuristic=MC2`;
+  das Beispiel `Heizung.mo` im Paket setzt sie.
+- **Craft Anything:** Das Werkzeug ändert sich fast wöchentlich.
+  `clawbook-craft-anything` legt deshalb
+  `/usr/share/clawbook/update-beim-start.d/clawbook-craft-anything` an
+  (ein Paketname je Zeile, hier `craft-anything`); das clawbook-Image
+  bietet für diese Pakete beim Start eine Aktualisierung an. Eine neue
+  Version kommt erst an, wenn `upstream/craft-anything.env` hier
+  angehoben ist.
 - **Gradle, Maven:** `maven` zieht in Debian zusätzlich OpenJDK 21 mit; `java`
   zeigt trotzdem auf 25.
 
@@ -140,7 +171,7 @@ packages/<paket>/
   files/                    mitgelieferte Dateien, so wie sie im System liegen
   versions.env, fetch.sh    Fremdbestandteile: Version, Prüfsumme, Einbau
   postinst, prerm, ...      Maintainer-Skripte, wo nötig
-upstream/<paket>.env        unverändert übernommene .deb von Herausgebern
+upstream/<paket>.env        unverändert übernommene .deb von Herausgebern (Version, Prüfsumme)
 test/                       lokaler Test mit Docker (Bau und Installation)
 .github/workflows/          publish.yml (main → Pages), check.yml (Pull Requests)
 ```
@@ -173,18 +204,26 @@ test/run-docker.sh                 # bauen (Testschlüssel) und in clawbook-lehr
 Der lokale Bau signiert mit einem Wegwerf-Schlüssel. Das Ergebnis in
 `public/` darf deshalb nicht veröffentlicht werden. `build.sh` prüft, dass
 der Signaturschlüssel zu `keys/clawbook-apt.asc` passt; nur der Test setzt
-dafür ausdrücklich `PUBLIC_KEY` auf den Testschlüssel. `clawbook-embedded`
-muss als root in einem frischen Container gebaut werden: Die
-Python-Umgebung entsteht an ihrem endgültigen Ort `/opt/platformio`, denn
-eine venv lässt sich nicht verschieben.
+dafür ausdrücklich `PUBLIC_KEY` auf den Testschlüssel. `clawbook-embedded`,
+`clawbook-modelica` und `clawbook-ifc` müssen als root in einem frischen
+Container gebaut werden: Die Python-Umgebung entsteht an ihrem
+endgültigen Ort (`/opt/platformio`, `/opt/ompython`, `/opt/ifcopenshell`),
+denn eine venv lässt sich nicht verschieben.
 
 ## Versionen aktualisieren
 
 1. In `packages/<paket>/versions.env` Version **und** Prüfsumme des
-   Herausgebers eintragen. Bei PlatformIO `requirements.txt` neu erzeugen
-   (`uv pip compile --generate-hashes --python-version 3.13`), bei Node-RED
-   `package.json` und `package-lock.json`. Weicht eine Prüfsumme ab, bricht
-   der Bau ab.
+   Herausgebers eintragen. Bei PlatformIO, OMPython und ifcopenshell
+   `requirements.txt` neu erzeugen
+   (`uv pip compile --generate-hashes --python-version 3.13`; bei OMPython
+   mit `numpy` und `pyparsing` in den Versionen von `clawbook-ifc` als
+   Vorgabe, Option `-c`), bei Node-RED `package.json` und
+   `package-lock.json`. Weicht eine Prüfsumme ab, bricht der Bau ab.
+   Bei unverändert übernommenen Paketen (`upstream/<paket>.env`) `VERSION`,
+   `URL` und `SHA256` eintragen und vorher die Signatur des Herausgebers
+   prüfen: bei OpenModelica die des Index (`Release.gpg`), bei Craft
+   Anything die der Datei (`.deb.asc`). OpenModelica besteht aus elf
+   Paketen derselben Version; alle zusammen anheben.
 2. Im `control` die Paketversion erhöhen, z. B. `0.8.0-1` → `0.8.0-2`. Ohne
    neue Version spielt apt die Änderung nicht ein.
 3. Pull Request; nach dem Merge veröffentlicht die CI.
