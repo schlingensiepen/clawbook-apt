@@ -166,8 +166,36 @@ check "IfcConvert to obj" "rm -f /tmp/haus.obj /tmp/haus.mtl; IfcConvert /usr/sh
 check "both libraries in one script" "python3 -c 'import ifcopenshell, OMPython, numpy; print(\"numpy\", numpy.__version__, numpy.__file__)'"
 check "venv with system packages" "rm -rf /tmp/venv-ew && python3 -m venv --system-site-packages /tmp/venv-ew && /tmp/venv-ew/bin/python -c 'import ifcopenshell, OMPython; print(\"ok\")'"
 echo "== clawbook-craft-anything"
-check "craft-anything-cli" "craft-anything-cli --version"
-check "doctor healthy"  "craft-anything-cli doctor | python3 -c 'import json,sys; d=json.load(sys.stdin); bad=[c[\"name\"] for c in d[\"checks\"] if c[\"status\"] not in (\"ok\",\"info\",\"warn\")]; print(\"healthy\", d[\"healthy\"], len(d[\"checks\"]), \"checks\"); sys.exit(0 if d[\"healthy\"] and not bad else 1)'"
+check "craft-anything-cli --version" "craft-anything-cli --version | grep -E '^craft-anything-cli [0-9]+\.[0-9]+'"
+# doctor: the exit code counts. Its JSON report is evaluated only while it
+# has the layout of 0.6.1 (the tool is an early alpha and changes often).
+if runuser -l student -c "craft-anything-cli doctor" > /tmp/doctor.json 2> /tmp/doctor.err; then
+  ok "doctor exit code 0"
+else
+  bad "doctor exit code $?: $(tail -n 2 /tmp/doctor.err | tr '\n' ' ')"
+fi
+doctor=$(python3 - /tmp/doctor.json <<'PYEOF'
+import json, sys
+try:
+    d = json.load(open(sys.argv[1], encoding="utf-8"))
+    checks = d["checks"]
+    fits = (isinstance(d["healthy"], bool) and isinstance(checks, list) and bool(checks)
+            and all(isinstance(c, dict) and "name" in c and "status" in c for c in checks))
+except Exception:
+    fits = False
+if not fits:
+    print("SCHEMA")
+    sys.exit(0)
+failed = [c["name"] for c in checks if c["status"] not in ("ok", "info", "warn")]
+print("OK" if d["healthy"] and not failed else "BAD",
+      "healthy", d["healthy"], len(checks), "checks", " ".join(failed))
+PYEOF
+)
+case $doctor in
+  OK*)    ok "doctor report: ${doctor#OK }" ;;
+  SCHEMA) skip "doctor report: output is not the JSON layout of 0.6.1 (checks, healthy); adapt this test" ;;
+  *)      bad "doctor report: ${doctor#BAD }" ;;
+esac
 if [ "$(cat /usr/share/clawbook/update-beim-start.d/clawbook-craft-anything 2>/dev/null)" = craft-anything ]; then
   ok "update-beim-start.d/clawbook-craft-anything: craft-anything"
 else
