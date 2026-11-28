@@ -1,0 +1,58 @@
+# Weekly report: which pinned publisher versions (packages/*/versions.env,
+# upstream/*.env) have newer releases. The report goes into the job summary
+# and into one issue that is kept up to date. Nothing is changed or
+# published: raising a version is a deliberate pull request.
+name: check-versions
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: "Versions-Bericht: neuere Versionen der Herausgeber"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Compare pinned and newest versions
+        run: |
+          python3 lib/check-versions.py > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the issue up to date
+        run: |
+          # One open issue with a fixed title; it is rewritten every week
+          # and closed when nothing is outdated any more.
+          number=$(gh issue list --state open --limit 100 --json number,title \
+            --jq "[.[] | select(.title == env.TITLE)][0].number // empty")
+          {
+            cat report.md
+            echo
+            echo "Stand: $(date -u +%Y-%m-%d), [Lauf $GITHUB_RUN_ID]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+            echo "Dieses Issue schreibt der Workflow \`check-versions\` jede Woche neu."
+          } > body.md
+          if grep -qF '**neuer verfügbar**' report.md; then
+            if [ -n "$number" ]; then
+              gh issue edit "$number" --body-file body.md
+            else
+              gh issue create --title "$TITLE" --body-file body.md
+            fi
+          elif [ -n "$number" ]; then
+            gh issue close "$number" --comment "Alle prüfbaren Bestandteile sind auf dem Stand des Herausgebers."
+          fi
