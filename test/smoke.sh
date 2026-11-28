@@ -68,6 +68,14 @@ if [ ! -e /etc/dpkg/dpkg.cfg.d/zz-clawbook-doc ]; then
   echo "note: added dpkg rule zz-clawbook-doc (image older than 0.9)"
 fi
 
+# Sources and keys apt trusts before the packages come in (the key of this
+# repository is in already). No package may add to them.
+apt_trust() {
+  { ls -1 /etc/apt/sources.list.d /etc/apt/trusted.gpg.d /etc/apt/keyrings /usr/share/keyrings 2>/dev/null
+    grep -hsE '^(deb|URIs:)' /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null; } | sort
+}
+apt_trust > /tmp/apt-trust.before
+
 echo "== install: $PACKAGES"
 start=$(date +%s)
 # shellcheck disable=SC2086
@@ -79,6 +87,26 @@ fi
 grep -iE 'warn|error' /tmp/install.log | grep -v 'debconf' | head -n 10
 dpkg-query -W -f='${Package}\t${Version}\t${X-Clawbook-Art}\t${Installed-Size}\n' 'clawbook-*' 'kurs-*' hurl \
   omc omedit omlibrary craft-anything
+
+echo "== no foreign apt sources or keys"
+apt_trust > /tmp/apt-trust.after
+added=$(comm -13 /tmp/apt-trust.before /tmp/apt-trust.after | tr '\n' ' ')
+if [ -z "$added" ]; then
+  ok "sources and key directories unchanged by the installation"
+else
+  bad "added to apt sources or key directories: $added"
+fi
+foreign=$(grep -rilsE 'openmodelica|storytold|artcraft|craft-anything|ifcopenshell' \
+  /etc/apt/sources.list /etc/apt/sources.list.d /etc/apt/trusted.gpg.d /etc/apt/keyrings /usr/share/keyrings 2>/dev/null | tr '\n' ' ')
+for f in /etc/apt/trusted.gpg.d/* /etc/apt/keyrings/* /usr/share/keyrings/*; do
+  [ -f "$f" ] || continue
+  if gpg --batch --show-keys "$f" 2>/dev/null | grep -qiE 'openmodelica|artcraft|craft anything'; then foreign="$foreign$f "; fi
+done
+if [ -z "$foreign" ]; then
+  ok "no source or key of OpenModelica, IfcOpenShell or Craft Anything"
+else
+  bad "foreign source or key: $foreign"
+fi
 
 echo "== user documentation"
 missing=""
@@ -146,7 +174,6 @@ else
 fi
 echo "== clawbook-modelica"
 check "omc"             "omc --version"
-check "no foreign apt source" "! grep -rqs openmodelica /etc/apt/sources.list /etc/apt/sources.list.d && echo none"
 check "omc: TwoMasses"  "mkdir -p /tmp/om-zm && cd /tmp/om-zm && omc /usr/share/clawbook-modelica/beispiele/ZweiMassen.mos | grep -m1 'finished successfully'"
 check "omc: heating system" "mkdir -p /tmp/om-hz && cd /tmp/om-hz && omc /usr/share/clawbook-modelica/beispiele/heizung.mos > out.log 2>&1; grep -q 'simulation finished successfully' out.log && grep -E '^6000 +[0-9.]+ +[0-9.]+' out.log | sed 's/^/t, forward, return: /'"
 check "OMPython (system python)" "python3 -c 'import OMPython, sys; print(OMPython.__file__)' | grep /opt/ompython/"
