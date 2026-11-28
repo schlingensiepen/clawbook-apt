@@ -1,0 +1,16 @@
+#!/bin/sh
+# Python writes __pycache__ directories into /opt/ifcopenshell when root
+# imports from it. They do not belong to the package, so dpkg leaves them
+# and the directories that hold them behind. Remove the compiled files and
+# what is empty afterwards; anything else stays.
+set -e
+PREFIX=/opt/ifcopenshell
+case "$1" in
+  remove|purge)
+    if [ -d "$PREFIX" ]; then
+      find "$PREFIX" -depth -type f -path '*/__pycache__/*' -name '*.pyc' -delete
+      find "$PREFIX" -depth -type d -empty -delete
+    fi
+    ;;
+esac
+exit 0

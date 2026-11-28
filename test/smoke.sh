@@ -221,5 +221,17 @@ if ! pgrep -x postgres >/dev/null && ! pgrep -f node-red/red.js >/dev/null; then
 apt-get remove -y -q clawbook-dotnet >/dev/null 2>&1
 if ! grep -q clawbook-dotnet /etc/environment; then ok "dotnet block removed from /etc/environment"; else bad "dotnet block left in /etc/environment"; fi
 
+echo "== removal of the Python environments"
+# root imports once, so Python leaves __pycache__ directories behind.
+python3 -c 'import OMPython, ifcopenshell' 2>/dev/null
+pyc=$(find /opt/ompython /opt/ifcopenshell -name '*.pyc' 2>/dev/null | wc -l)
+apt-get remove -y -q kurs-energiewender clawbook-modelica clawbook-ifc >/dev/null 2>&1
+if [ ! -e /opt/ompython ] && [ ! -e /opt/ifcopenshell ] && [ ! -e /opt/ifcconvert ]; then
+  ok "/opt/ompython, /opt/ifcopenshell and /opt/ifcconvert removed ($pyc compiled files before)"
+else
+  bad "left behind: $(ls -d /opt/ompython /opt/ifcopenshell /opt/ifcconvert 2>/dev/null | tr '\n' ' ')"
+fi
+if python3 -c 'import sys; sys.exit(any("/opt/" in p for p in sys.path))'; then ok ".pth entries gone"; else bad ".pth entry left in sys.path"; fi
+
 echo "== result: $FAILS failure(s), $SKIPS skipped"
 [ "$FAILS" = 0 ]
