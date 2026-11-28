@@ -2,7 +2,9 @@ Package: clawbook-modelica
 Version: 0.9.0-1
 Architecture: amd64
 Maintainer: clawbook-lehre <noreply@github.com>
-Depends: omc (>= 1.27.2), omedit (>= 1.27.2), omplot (>= 1.27.2), omlibrary (>= 1.27.2), libomccpp (>= 1.27.2), python3.13
+Depends: omc (>= 1.27.2), omc (<< 1.28), omedit (>= 1.27.2), omedit (<< 1.28),
+ omplot (>= 1.27.2), omplot (<< 1.28), omlibrary (>= 1.27.2), omlibrary (<< 1.28),
+ libomccpp (>= 1.27.2), libomccpp (<< 1.28), python3.13
 Section: science
 Priority: optional
 Homepage: https://github.com/schlingensiepen/clawbook-apt

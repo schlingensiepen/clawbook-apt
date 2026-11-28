@@ -23,6 +23,9 @@ PREFIX=/opt/ompython
 grep -q "^ompython==$OMPYTHON_VERSION " requirements.txt
 # The upstream packages this package depends on carry the documented version.
 grep -qx "VERSION=$OPENMODELICA_VERSION-1" "$CLAWBOOK_APT_ROOT/upstream/omc.env"
+# ... and control admits exactly this minor version.
+next=${OPENMODELICA_VERSION%.*}; next=${next%.*}.$(( ${next#*.} + 1 ))
+grep -q "omc (>= $OPENMODELICA_VERSION), omc (<< $next)" control
 
 trap 'rm -rf "$PREFIX"' EXIT
 python3 -m venv "$PREFIX"
