@@ -104,12 +104,13 @@ weitere Einrichtung.
 
 ### Mit Oberfläche: OMEdit
 
-1. Verbinden Sie sich mit dem Bildschirm des Containers (Remotedesktop),
-   wie in der
-   [Installationsanleitung](https://github.com/schlingensiepen/clawbook-lehre/blob/main/docs/installation.md)
-   im Abschnitt „6. Den Bildschirm des Containers sehen“ beschrieben.
-2. Öffnen Sie dort das Terminal (Symbol in der Leiste oben) und starten
-   Sie:
+1. Verbinden Sie sich mit dem Bildschirm des Containers: unter Windows
+   in PowerShell `mstsc /v:localhost:3390`, die Zertifikatsfrage mit
+   „Ja“ beantworten; ein Passwort gibt es nicht. Ausführlich steht das
+   in der Installationsanleitung, Abschnitt
+   [6. Den Bildschirm des Containers sehen](https://github.com/schlingensiepen/clawbook-lehre/blob/main/docs/installation.md#6-den-bildschirm-des-containers-sehen).
+2. Öffnen Sie dort das **Terminal** (Symbol in der Leiste oben, neben
+   Chromium) und starten Sie:
 
    ```bash
    OMEdit /usr/share/clawbook-modelica/beispiele/Heizung.mo
@@ -152,7 +153,9 @@ Translation Flags**. In `omc`-Skripten:
 
 **Das erledigt clawbook:** OpenModelica, die Bibliotheken und OMPython
 installieren und nach einer Aktualisierung von clawbook
-wiederherstellen; die VS-Code-Erweiterung kommt in Ihre VSCodePacks.
+wiederherstellen; die VS-Code-Erweiterung kommt in Ihre VSCodePacks,
+sobald Sie im Verwaltungs-Skript **[10] VSCodePacks einrichten**, dann
+**[1]** wählen.
 
 **Das tun Sie selbst:** Für OMEdit den Bildschirm des Containers öffnen.
 Eigene Modelle unter `~/source` speichern. Weitere Bibliotheken holen
@@ -176,10 +179,10 @@ Systems an: `python3 -m venv --system-site-packages .venv` oder
   `heizung.py`; das Ergebnis stimmt.
 - **OMEdit: „could not connect to display“ oder „no Qt platform plugin
   could be initialized“** — das Terminal läuft nicht auf dem Bildschirm.
-  Mit `DISPLAY=:0 OMEdit` starten und den Bildschirm über Remotedesktop
-  öffnen.
+  Mit `DISPLAY=:0 OMEdit` starten und den Bildschirm öffnen
+  (`mstsc /v:localhost:3390`).
 - **OMEdit startet, aber das Fenster ist nicht zu sehen** — es liegt auf
-  dem Bildschirm des Containers. Remotedesktop verbinden.
+  dem Bildschirm des Containers: `mstsc /v:localhost:3390`.
 - **Der erste Aufruf von `omc` meldet „Downloaded package index“ oder
   wartet** — `omc` holt einmalig das Verzeichnis der Bibliotheken aus
   dem Netz. Ohne Internet arbeitet es mit den mitgelieferten

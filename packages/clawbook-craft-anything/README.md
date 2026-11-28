@@ -74,9 +74,11 @@ Fehler: Direkt nach der Installation steht dort bei jedem Agenten
 „installed but not connected“.
 
 **2. Einen Agenten anmelden**, falls noch nicht geschehen, zum Beispiel
-Claude Code: `claude` starten und der Anmeldung folgen. Wie Sie die
-einzelnen Agenten im clawbook anmelden, beschreibt das
-[Setup](https://github.com/schlingensiepen/clawbook-lehre/blob/main/docs/setup/README.md).
+Claude Code: `claude` starten und der Anmeldung folgen. Schritt für
+Schritt steht das auf der Seite
+[Anthropic: Claude Code](https://github.com/schlingensiepen/clawbook-lehre/blob/main/docs/setup/anthropic.md);
+die anderen Agenten finden Sie über
+[Zugänge einrichten: Übersicht](https://github.com/schlingensiepen/clawbook-lehre/blob/main/docs/setup/README.md).
 
 **3. Craft Anything mit dem Agenten verbinden:**
 
@@ -105,12 +107,12 @@ statt `-` eine Adresse oder einen Pfad an:
 `craft-anything-cli rebuild https://example.com "Diese Seite nachbauen"`.
 
 **Mit Oberfläche:** Verbinden Sie sich mit dem Bildschirm des
-Containers (Remotedesktop), wie in der
-[Installationsanleitung](https://github.com/schlingensiepen/clawbook-lehre/blob/main/docs/installation.md)
-im Abschnitt „6. Den Bildschirm des Containers sehen“ beschrieben,
-öffnen Sie dort das Terminal (Symbol in der Leiste oben) und starten
-Sie `craft-anything`. Aus einem anderen Terminal geht es mit
-`DISPLAY=:0 craft-anything`.
+Containers: unter Windows in PowerShell `mstsc /v:localhost:3390`, die
+Zertifikatsfrage mit „Ja“ beantworten (Installationsanleitung, Abschnitt
+[6. Den Bildschirm des Containers sehen](https://github.com/schlingensiepen/clawbook-lehre/blob/main/docs/installation.md#6-den-bildschirm-des-containers-sehen)).
+Öffnen Sie dort das **Terminal** (Symbol in der Leiste oben, neben
+Chromium) und starten Sie `craft-anything`. Aus einem anderen Terminal
+geht es mit `DISPLAY=:0 craft-anything`.
 
 Alle Werkzeuge listet `craft-anything-cli commands`; die Anleitung des
 Herausgebers liegt unter `/usr/share/doc/craft-anything/README.md` und
@@ -118,13 +120,20 @@ auf <https://github.com/storytold/craft-anything>.
 
 ## Aktualisieren
 
-Weil sich Craft Anything so oft ändert, bietet clawbook beim Start an,
-es zu aktualisieren, solange dieses Paket installiert ist. Von Hand
-geht es im Container so:
+Weil sich Craft Anything so oft ändert, achtet clawbook auf neue
+Versionen, solange dieses Paket installiert ist. Gibt es eine, fragt
+`clawbook` beim Start seines Menüs im Container: „Für Craft Anything
+gibt es eine neue Version. Jetzt aktualisieren?“ Antworten Sie `j`.
+Das Menü sehen Sie, wenn Sie sich im Terminal mit `ssh clawbook`
+verbinden oder `clawbook` eingeben. Von Hand geht es im Container so:
 
 ```bash
-sudo apt update && sudo apt upgrade
+clawbook pakete aktualisieren
 ```
+
+Die Frage setzt ein clawbook-Image ab Version 0.10 voraus. In einem
+älteren Image aktualisieren Sie mit
+`sudo apt update && sudo apt install craft-anything`.
 
 Neue Versionen kommen aus dem Repository von clawbook, sobald sie dort
 geprüft und übernommen sind; das kann einige Tage hinter der
@@ -159,7 +168,8 @@ nehmen Sie mit `craft-anything-cli uninstall` zurück und legen sie mit
   Craft Anything ein angefangenes Projekt fort.
 - **Die Oberfläche startet nicht („could not connect to display“)** —
   das Terminal läuft nicht auf dem Bildschirm des Containers. Mit
-  `DISPLAY=:0 craft-anything` starten und Remotedesktop verbinden.
+  `DISPLAY=:0 craft-anything` starten und den Bildschirm öffnen
+  (`mstsc /v:localhost:3390`).
 - **Die Oberfläche ist träge** — der Container hat keine
   Grafikkarte, gezeichnet wird in Software. Für längere Arbeit ist die
   Kommandozeile die bessere Wahl.

@@ -82,8 +82,8 @@ python3 /usr/share/clawbook-modelica/beispiele/heizung.py
 ```
 
 Für OMEdit, die grafische Oberfläche von OpenModelica, öffnen Sie den
-Bildschirm des Containers (Remotedesktop); die Schritte stehen in der
-Doku von
+Bildschirm des Containers (`mstsc /v:localhost:3390`); die Schritte
+stehen in der Doku von
 [clawbook-modelica](https://github.com/schlingensiepen/clawbook-apt/blob/main/packages/clawbook-modelica/README.md).
 
 ## Wer macht was
