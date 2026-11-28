@@ -4,12 +4,46 @@
 # belongs to clawbook-dotnet; it is rewritten on every configure and
 # removed by postrm.
 set -e
+FILE=/etc/environment
 BEGIN='# >>> clawbook-dotnet >>>'
 END='# <<< clawbook-dotnet <<<'
+
+# strip_block FILE - prints FILE without the block of this package.
+# Only a complete block (begin marker up to end marker) is removed as a
+# range. When the end marker is missing (file edited by hand), only the
+# marker and the lines of this package directly below it go; everything
+# else stays. (Same function in postinst and postrm.)
+strip_block() {
+  awk -v b="$BEGIN" -v e="$END" '
+    function flush(   i, head) {
+      head = 1
+      for (i = 1; i <= n; i++) {
+        if (head && (buf[i] in own)) continue
+        head = 0
+        print buf[i]
+      }
+      n = 0; open = 0
+    }
+    BEGIN {
+      own["DOTNET_ROOT=/usr/lib/dotnet"]
+      own["DOTNET_CLI_TELEMETRY_OPTOUT=1"]
+      own["DOTNET_NOLOGO=1"]
+      own["DOTNET_SKIP_WORKLOAD_INTEGRITY_CHECK=1"]
+    }
+    $0 == b { if (open) flush(); open = 1; next }
+    $0 == e { n = 0; open = 0; next }
+    open    { buf[++n] = $0; next }
+            { print }
+    END     { if (open) flush() }
+  ' "$1"
+}
+
 case "$1" in
   configure)
-    touch /etc/environment
-    sed -i "\|^$BEGIN\$|,\|^$END\$|d" /etc/environment
+    [ -e "$FILE" ] || : > "$FILE"
+    tmp=$(mktemp "$FILE.XXXXXX")
+    trap 'rm -f "$tmp"' EXIT
+    strip_block "$FILE" > "$tmp"
     {
       echo "$BEGIN"
       echo "DOTNET_ROOT=/usr/lib/dotnet"
@@ -17,7 +51,10 @@ case "$1" in
       echo "DOTNET_NOLOGO=1"
       echo "DOTNET_SKIP_WORKLOAD_INTEGRITY_CHECK=1"
       echo "$END"
-    } >> /etc/environment
+    } >> "$tmp"
+    chown --reference="$FILE" "$tmp"
+    chmod --reference="$FILE" "$tmp"
+    mv -f "$tmp" "$FILE"
     ;;
 esac
 exit 0

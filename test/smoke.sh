@@ -97,6 +97,18 @@ if grep -q '^DOTNET_CLI_TELEMETRY_OPTOUT=1' /etc/environment; then ok "telemetry
 # Non-interactive SSH session without login shell, as VS Code Remote-SSH starts it.
 check "telemetry off (ssh, no login shell)" 'ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -i ~/.ssh/id_ed25519 student@127.0.0.1 "echo DOTNET_CLI_TELEMETRY_OPTOUT=\$DOTNET_CLI_TELEMETRY_OPTOUT" | grep -x "DOTNET_CLI_TELEMETRY_OPTOUT=1"'
 check "dotnet new + run" "rm -rf /tmp/dn && dotnet new console -o /tmp/dn >/dev/null && dotnet run --project /tmp/dn"
+# End marker lost (file edited by hand): the next configure must not take
+# the lines after the block with it.
+sed -i '/^# <<< clawbook-dotnet <<<$/d' /etc/environment
+echo "CLAWBOOK_SMOKE_KEEP=1" >> /etc/environment
+sh /var/lib/dpkg/info/clawbook-dotnet.postinst configure
+if grep -qx 'CLAWBOOK_SMOKE_KEEP=1' /etc/environment \
+  && [ "$(grep -c '^DOTNET_CLI_TELEMETRY_OPTOUT=1$' /etc/environment)" = 1 ] \
+  && [ "$(tail -n 1 /etc/environment)" = '# <<< clawbook-dotnet <<<' ]; then
+  ok "configure with a damaged block keeps the rest of /etc/environment"
+else
+  bad "configure with a damaged block: $(tr '\n' '|' < /etc/environment)"
+fi
 echo "== clawbook-db-postgres"
 if wait_for 30 test -S /run/postgresql/.s.PGSQL.5432; then ok "postgres socket"; else bad "postgres socket missing"; fi
 check "psql (peer)"     "psql -Atc 'select version()'"
@@ -149,8 +161,13 @@ apt-get remove -y -q clawbook-db-postgres clawbook-nodered kurs-swe kurs-iot >/d
 sleep 3
 if [ ! -e /run/service/postgresql ] && [ ! -e /run/service/node-red ]; then ok "services unregistered"; else bad "service dirs still in /run/service"; fi
 if ! pgrep -x postgres >/dev/null && ! pgrep -f node-red/red.js >/dev/null; then ok "services stopped"; else bad "processes still running"; fi
+# Again without end marker: removal takes only the lines of the package.
+sed -i '/^# <<< clawbook-dotnet <<<$/d' /etc/environment
+echo "CLAWBOOK_SMOKE_KEEP=2" >> /etc/environment
 apt-get remove -y -q clawbook-dotnet >/dev/null 2>&1
-if ! grep -q clawbook-dotnet /etc/environment; then ok "dotnet block removed from /etc/environment"; else bad "dotnet block left in /etc/environment"; fi
+if ! grep -q -e clawbook-dotnet -e '^DOTNET_' /etc/environment; then ok "dotnet block removed from /etc/environment"; else bad "dotnet block left in /etc/environment"; fi
+if [ "$(grep -c '^CLAWBOOK_SMOKE_KEEP=' /etc/environment)" = 2 ]; then ok "removal with a damaged block keeps the rest of /etc/environment"; else bad "removal with a damaged block: $(tr '\n' '|' < /etc/environment)"; fi
+sed -i '/^CLAWBOOK_SMOKE_KEEP=/d' /etc/environment
 
 echo "== result: $FAILS failure(s)"
 [ "$FAILS" = 0 ]
