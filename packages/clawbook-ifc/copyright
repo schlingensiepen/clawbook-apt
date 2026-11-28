@@ -1,0 +1,42 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: clawbook-ifc
+Source: https://github.com/schlingensiepen/clawbook-apt
+
+Files: *
+Copyright: clawbook-lehre
+License: Apache-2.0
+ Packaging and the examples below /usr/share/clawbook-ifc, including the
+ example building beispielhaus.ifc (written with beispielhaus-erzeugen.py).
+ Full text: /usr/share/common-licenses/Apache-2.0
+
+Files: opt/ifcopenshell/*
+Copyright: Thomas Krijnen, the IfcOpenShell contributors and the authors of
+ the bundled Python packages
+License: LGPL-3+ and others
+ IfcOpenShell (Python module ifcopenshell, GNU Lesser General Public
+ License version 3 or later) with its dependencies from PyPI (shapely,
+ numpy, isodate, python-dateutil, lark, pyparsing, typing-extensions,
+ tzdata), installed unchanged into a virtual environment. The list of
+ packages is in
+ /usr/share/doc/clawbook-ifc/ifcopenshell/installed-packages.txt; the
+ license of each package is in its *.dist-info directory below
+ /opt/ifcopenshell/lib/python3.13/site-packages/. The wheel of
+ ifcopenshell contains compiled third-party libraries, among them Open
+ CASCADE Technology (LGPL-2.1 with exception) and CGAL (GPL-3+ and LGPL-3+).
+ Texts of the licenses of IfcOpenShell:
+ /usr/share/doc/clawbook-ifc/ifcopenshell/COPYING.LESSER and COPYING.
+
+Files: opt/ifcconvert/*
+Copyright: Thomas Krijnen, the IfcOpenShell contributors and the authors of
+ the bundled libraries
+License: LGPL-3+ and others
+ IfcConvert, unchanged release archive from
+ https://github.com/IfcOpenShell/IfcOpenShell/releases. IfcOpenShell is
+ under the GNU Lesser General Public License version 3 or later. The
+ archive contains the libraries the program was released with, each under
+ its own license: Open CASCADE Technology (libTK*, LGPL-2.1 with
+ exception), CGAL (GPL-3+ and LGPL-3+), GMP and MPFR (LGPL-3+), Boost
+ (BSL-1.0), libxml2 (MIT), OpenCOLLADA (MIT), PCRE (BSD-3-Clause), Manifold
+ (Apache-2.0), wgpu-native (MIT or Apache-2.0). Texts of the licenses of
+ IfcOpenShell: /usr/share/doc/clawbook-ifc/ifcopenshell/COPYING.LESSER and
+ COPYING.
