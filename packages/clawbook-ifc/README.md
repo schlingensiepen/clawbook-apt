@@ -138,6 +138,13 @@ in Ihre Umgebung: `pip install ifcopenshell`.
 - **`ModuleNotFoundError: No module named 'ifcopenshell'`** — Sie
   arbeiten in einer eigenen Python-Umgebung ohne Zugriff auf die Pakete
   des Systems (siehe „Falls die Automatik nicht geht“).
+- **Nach `sudo apt install python3-…` schlägt `import ifcopenshell`
+  fehl** (meist mit einer Meldung zu `numpy` oder `shapely`) — Pakete
+  aus Debian haben Vorrang vor den Bibliotheken dieses Pakets und können
+  eine andere Version haben. Entfernen Sie das Debian-Paket wieder, zum
+  Beispiel `sudo apt remove python3-numpy`, oder arbeiten Sie in einer
+  eigenen Umgebung ohne die Pakete des Systems: `python3 -m venv .venv`,
+  `. .venv/bin/activate`, `pip install ifcopenshell`.
 - **`by_type("IfcSpaceHeater")` liefert nichts** — die Datei enthält
   keine Heizkörper dieses Typs. Manche Programme exportieren sie als
   `IfcFlowTerminal` (IFC2x3) oder als `IfcBuildingElementProxy`.

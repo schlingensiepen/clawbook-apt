@@ -187,6 +187,13 @@ Systems an: `python3 -m venv --system-site-packages .venv` oder
 - **`ModuleNotFoundError: No module named 'OMPython'`** — Sie arbeiten
   in einer eigenen Python-Umgebung ohne Zugriff auf die Pakete des
   Systems (siehe „Falls die Automatik nicht geht“).
+- **Nach `sudo apt install python3-…` schlägt `import OMPython` fehl**
+  (meist mit einer Meldung zu `numpy`, `zmq` oder `pyparsing`) — Pakete
+  aus Debian haben Vorrang vor den Bibliotheken dieses Pakets und können
+  eine andere Version haben. Entfernen Sie das Debian-Paket wieder, zum
+  Beispiel `sudo apt remove python3-numpy`, oder arbeiten Sie in einer
+  eigenen Umgebung ohne die Pakete des Systems: `python3 -m venv .venv`,
+  `. .venv/bin/activate`, `pip install OMPython`.
 - **Das Home wird voll** — jede Simulation schreibt ein übersetztes
   Programm und eine Ergebnisdatei in den aktuellen Ordner. Löschen Sie
   alte Ordner; `du -sh ~/source/*` zeigt, wo der Platz liegt.
