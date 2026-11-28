@@ -75,7 +75,9 @@ omc /usr/share/clawbook-modelica/beispiele/ZweiMassen.mos
 Beim allerersten Aufruf kopiert `omc` die Bibliotheken nach
 `~/.openmodelica/libraries` (etwa 150 MB, einmalig, einige Sekunden).
 Am Ende stehen „The simulation finished successfully.“ und die
-Temperaturen beider Massen.
+Temperaturen beider Massen. Jede Simulation legt im aktuellen Ordner
+rund 60 Dateien an (das übersetzte Programm und die Ergebnisdatei
+`…_res.mat`); arbeiten Sie deshalb immer in einem eigenen Ordner.
 
 Jetzt die Heizungsanlage aus der Standardbibliothek
 (`Modelica.Fluid.Examples.HeatingSystem`: Kessel, Pumpe, Ventil,

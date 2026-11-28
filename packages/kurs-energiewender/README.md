@@ -36,8 +36,8 @@ Technikpakete.
    von clawbook im Container, nicht mehr von Windows.
 3. Die Nummer von `kurs-energiewender` eingeben, Enter; die Rückfrage der
    Paketverwaltung mit Enter bestätigen. Der Download umfasst etwa
-   0,7 GB, installiert belegt der Kurs etwa 2,8 GB; je nach
-   Verbindung dauert das 5 bis 20 Minuten.
+   0,6 GB, installiert belegt der Kurs etwa 2,7 GB; je nach
+   Verbindung dauert das 2 bis 20 Minuten.
 4. Mit Enter das Menü im Container verlassen. Sie sind zurück im
    Verwaltungs-Skript unter Windows; es fragt, ob es das VSCodePack
    „Energie-Wender“ einrichten soll — Enter bestätigt.
