@@ -22,7 +22,8 @@ def main():
         )
         print("Zeit [s]  Vorlauf [degC]  Ruecklauf [degC]")
         step = max(1, len(time) // 12)
-        for i in list(range(0, len(time), step)) + [len(time) - 1]:
+        # every step-th point and the last one, each once
+        for i in sorted(set(range(0, len(time), step)) | {len(time) - 1}):
             print(f"{time[i]:8.0f}  {forward[i] - 273.15:14.2f}  {back[i] - 273.15:16.2f}")
 
 

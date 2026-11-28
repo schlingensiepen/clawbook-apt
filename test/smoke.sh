@@ -150,7 +150,7 @@ check "no foreign apt source" "! grep -rqs openmodelica /etc/apt/sources.list /e
 check "omc: TwoMasses"  "mkdir -p /tmp/om-zm && cd /tmp/om-zm && omc /usr/share/clawbook-modelica/beispiele/ZweiMassen.mos | grep -m1 'finished successfully'"
 check "omc: heating system" "mkdir -p /tmp/om-hz && cd /tmp/om-hz && omc /usr/share/clawbook-modelica/beispiele/heizung.mos > out.log 2>&1; grep -q 'simulation finished successfully' out.log && grep -E '^6000 +[0-9.]+ +[0-9.]+' out.log | sed 's/^/t, forward, return: /'"
 check "OMPython (system python)" "python3 -c 'import OMPython, sys; print(OMPython.__file__)' | grep /opt/ompython/"
-check "OMPython: heating system" "cd /tmp && python3 /usr/share/clawbook-modelica/beispiele/heizung.py 2>/dev/null | tail -n 1 | grep -E '^ *6000 +[0-9.]+ +[0-9.]+' | sed 's/^ */t, forward, return: /'"
+check "OMPython: heating system" "cd /tmp && python3 /usr/share/clawbook-modelica/beispiele/heizung.py > heizung.out 2> heizung.err || { tail -n 3 heizung.err; exit 1; }; test \$(grep -c -E '^ *6000 +[0-9.]+ +[0-9.]+\$' heizung.out) = 1 && tail -n 1 heizung.out | sed 's/^ */t, forward, return: /'"
 # OMEdit on the RDP screen (XWayland): it has to survive 20 seconds.
 if ! wait_for 30 have_display; then
   skip "OMEdit starts under XWayland: no display :0 (/tmp/.X11-unix/X0 missing)"
