@@ -1,0 +1,15 @@
+Package: clawbook-craft-anything
+Version: 0.9.0-1
+Architecture: amd64
+Maintainer: clawbook-lehre <noreply@github.com>
+Depends: craft-anything (>= 0.6.1)
+Section: devel
+Priority: optional
+Homepage: https://github.com/schlingensiepen/clawbook-apt
+X-Clawbook-Art: technik
+Description: Craft Anything: Software untersuchen und nachbauen lassen
+ Technikpaket für clawbook-lehre. Craft Anything als unverändertes Paket
+ des Herausgebers: die Oberfläche craft-anything, das Kommandozeilenprogramm
+ craft-anything-cli und sein MCP-Server für Coding-Agenten. Das Werkzeug
+ ist eine frühe Alpha und ändert sich oft; clawbook bietet deshalb beim
+ Start eine Aktualisierung an.

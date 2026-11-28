@@ -1,0 +1,20 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: clawbook-craft-anything
+Source: https://github.com/schlingensiepen/clawbook-apt
+
+Files: *
+Copyright: clawbook-lehre
+License: Apache-2.0
+ Packaging. Full text: /usr/share/common-licenses/Apache-2.0
+
+Comment:
+ Craft Anything itself is not part of this package. It is installed through
+ the dependency craft-anything: the package of the publisher (ArtCraft Team
+ and the Craft Anything contributors,
+ https://github.com/storytold/craft-anything), taken over unchanged from
+ the GitHub release. Craft Anything is licensed under the MIT License or
+ the Apache License, Version 2.0, at the choice of the recipient; the
+ bundled fonts under the SIL Open Font License 1.1. The ArtCraft name,
+ wordmark and logos are trademarks of the ArtCraft Team and not covered by
+ these licenses. The binding notices are in /usr/share/doc/craft-anything/
+ (LICENSE-MIT, LICENSE-APACHE, NOTICE, OFL-*.txt).
