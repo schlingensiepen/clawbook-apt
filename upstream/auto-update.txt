@@ -1,0 +1,10 @@
+# Upstream packages the workflow "upstream-update" watches. For each line it
+# compares the newest GitHub release with upstream/<package>.env and opens
+# a pull request when the release is newer (lib/update-upstream.sh).
+#
+#   ENVFILE  REPO  [FINGERPRINT]
+#
+# FINGERPRINT is the primary key the publisher signs SHA256SUMS.txt with;
+# it is pinned here because the key file comes with the release itself.
+# A line whose ENVFILE does not exist is skipped.
+upstream/craft-anything.env  storytold/craft-anything  2B76741B414AAD6CD33E631213A005C0B9D7C3ED

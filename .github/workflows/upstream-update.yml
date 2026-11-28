@@ -1,0 +1,71 @@
+# Weekly (and by hand): looks for a newer release of the upstream packages
+# listed in upstream/auto-update.txt. When there is one, a pull request
+# raises VERSION, URL and SHA256 in the env file (lib/update-upstream.sh
+# checks digest, SHA256SUMS.txt and its signature first). Nothing is merged
+# automatically; publishing happens only when a person merges into main.
+name: upstream-update
+
+on:
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      env_file:
+        description: "Nur diese Datei prüfen, z. B. upstream/hurl.env (leer: alle aus upstream/auto-update.txt)"
+        required: false
+        type: string
+      repo:
+        description: "GitHub-Repository des Herausgebers, OWNER/NAME (leer: aus der URL in der Datei)"
+        required: false
+        type: string
+      fingerprint:
+        description: "Fingerabdruck des Signaturschlüssels des Herausgebers (leer: nur Asset-Digest prüfen)"
+        required: false
+        type: string
+      dry_run:
+        description: "Nur berichten, keinen Pull Request anlegen"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash   # with pipefail, so a failure before "| tee" counts
+
+concurrency:
+  group: upstream-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write        # push the update branch
+      pull-requests: write   # open the pull request
+      actions: write         # start check.yml for the branch
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Look for newer releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENV_FILE: ${{ inputs.env_file }}
+          REPO: ${{ inputs.repo }}
+          FINGERPRINT: ${{ inputs.fingerprint }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          mode=--pull-request
+          [ "$DRY_RUN" != true ] || mode=--dry-run
+          if [ -n "$ENV_FILE" ]; then
+            case $ENV_FILE in
+              upstream/*.env) ;;
+              *) echo "env_file must be upstream/<package>.env" >&2; exit 2 ;;
+            esac
+            lib/update-upstream.sh "$mode" "$ENV_FILE" "$REPO" "$FINGERPRINT" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            lib/update-upstream.sh "$mode" --list upstream/auto-update.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
