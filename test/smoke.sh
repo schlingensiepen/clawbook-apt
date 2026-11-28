@@ -10,7 +10,7 @@ set -uo pipefail
 
 REPO_URL=${REPO_URL:-file:///srv/clawbook-apt}
 KEY_FILE=${KEY_FILE:-}
-PACKAGES=${PACKAGES:-"kurs-inf kurs-swe kurs-iot kurs-energiewender clawbook-python clawbook-craft-anything"}
+PACKAGES=${PACKAGES:-"kurs-inf kurs-swe kurs-iot clawbook-modelica clawbook-ifc clawbook-python clawbook-craft-anything"}
 FAILS=0
 SKIPS=0
 
@@ -248,7 +248,7 @@ fi
 echo "== VS Code lists and course descriptions"
 ls /usr/share/clawbook/vscode-extensions.d/
 check "clawbook stand"  "clawbook stand --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(len(d[\"pakete\"]), \"Pakete,\", len(d[\"vscode\"][\"container\"][\"erweiterungen\"]), \"Erweiterungen\")'"
-for k in kurs-inf kurs-swe kurs-iot kurs-energiewender; do
+for k in kurs-inf kurs-swe kurs-iot; do
   check "clawbook kurs vscode $k" "clawbook kurs vscode $k | head -n 1"
 done
 
@@ -269,7 +269,7 @@ echo "== removal of the Python environments"
 # root imports once, so Python leaves __pycache__ directories behind.
 python3 -c 'import OMPython, ifcopenshell' 2>/dev/null
 pyc=$(find /opt/ompython /opt/ifcopenshell -name '*.pyc' 2>/dev/null | wc -l)
-apt-get remove -y -q kurs-energiewender clawbook-modelica clawbook-ifc >/dev/null 2>&1
+apt-get remove -y -q clawbook-modelica clawbook-ifc >/dev/null 2>&1
 if [ ! -e /opt/ompython ] && [ ! -e /opt/ifcopenshell ] && [ ! -e /opt/ifcconvert ]; then
   ok "/opt/ompython, /opt/ifcopenshell and /opt/ifcconvert removed ($pyc compiled files before)"
 else

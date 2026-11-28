@@ -21,8 +21,7 @@ Der Download umfasst etwa 0,1 GB, installiert belegt das Paket etwa
 
 ## Installieren
 
-Das Paket kommt mit dem Kurs `kurs-energiewender`. Einzeln installieren
-Sie es auf einem dieser Wege:
+Sie installieren das Paket auf einem dieser Wege:
 
 - **Unter Windows** im Verwaltungs-Skript: PowerShell öffnen und den
   Befehl von der Startseite von clawbook ausführen:
