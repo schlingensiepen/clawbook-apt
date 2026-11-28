@@ -4,12 +4,13 @@
 #
 #   REPO_URL   apt source (default file:///srv/clawbook-apt)
 #   KEY_FILE   public key to trust (default <repo>/clawbook-apt.gpg)
-#   PACKAGES   packages to install (default: all courses + clawbook-python)
+#   PACKAGES   packages to install (default: all courses, clawbook-python
+#              and clawbook-craft-anything)
 set -uo pipefail
 
 REPO_URL=${REPO_URL:-file:///srv/clawbook-apt}
 KEY_FILE=${KEY_FILE:-}
-PACKAGES=${PACKAGES:-"kurs-inf kurs-swe kurs-iot clawbook-python"}
+PACKAGES=${PACKAGES:-"kurs-inf kurs-swe kurs-iot kurs-energiewender clawbook-python clawbook-craft-anything"}
 FAILS=0
 
 ok()  { printf 'OK    %s\n' "$*"; }
@@ -71,7 +72,8 @@ else
   bad "apt-get install"; tail -n 30 /tmp/install.log
 fi
 grep -iE 'warn|error' /tmp/install.log | grep -v 'debconf' | head -n 10
-dpkg-query -W -f='${Package}\t${Version}\t${X-Clawbook-Art}\t${Installed-Size}\n' 'clawbook-*' 'kurs-*' hurl
+dpkg-query -W -f='${Package}\t${Version}\t${X-Clawbook-Art}\t${Installed-Size}\n' 'clawbook-*' 'kurs-*' hurl \
+  omc omedit omlibrary craft-anything
 
 echo "== user documentation"
 missing=""
@@ -137,10 +139,36 @@ if getcap /usr/bin/dumpcap | grep -q 'cap_net_raw=eip' && [ "$(stat -c %U:%G:%a 
 else
   bad "trigger: $(getcap /usr/bin/dumpcap) $(stat -c %U:%G:%a /usr/bin/dumpcap)"
 fi
+echo "== clawbook-modelica"
+check "omc"             "omc --version"
+check "no foreign apt source" "! grep -rqs openmodelica /etc/apt/sources.list /etc/apt/sources.list.d && echo none"
+check "omc: TwoMasses"  "mkdir -p /tmp/om-zm && cd /tmp/om-zm && omc /usr/share/clawbook-modelica/beispiele/ZweiMassen.mos | grep -m1 'finished successfully'"
+check "omc: heating system" "mkdir -p /tmp/om-hz && cd /tmp/om-hz && omc /usr/share/clawbook-modelica/beispiele/heizung.mos > out.log 2>&1; grep -q 'simulation finished successfully' out.log && tail -n 1 out.log"
+check "OMPython (system python)" "python3 -c 'import OMPython, sys; print(OMPython.__file__)' | grep /opt/ompython/"
+check "OMPython: heating system" "cd /tmp && python3 /usr/share/clawbook-modelica/beispiele/heizung.py | tail -n 1 | grep -E '^ *6000 +[0-9.]+ +[0-9.]+'"
+# OMEdit on the RDP screen (XWayland): it has to survive 20 seconds.
+check "OMEdit starts under XWayland" "DISPLAY=:0 timeout 20 OMEdit /usr/share/clawbook-modelica/beispiele/Heizung.mo >/tmp/omedit.log 2>&1; rc=\$?; test \$rc = 124 && echo 'ran 20 s without crash' || { tail -n 3 /tmp/omedit.log; false; }"
+echo "== clawbook-ifc"
+check "ifcopenshell (system python)" "python3 -c 'import ifcopenshell; print(\"ifcopenshell\", ifcopenshell.version, ifcopenshell.__file__)' | grep /opt/ifcopenshell/"
+check "IfcSpace and IfcSpaceHeater" "python3 /usr/share/clawbook-ifc/beispiele/raeume-und-heizkoerper.py > /tmp/ifc.out && grep -q 'IfcSpace): 3' /tmp/ifc.out && grep -q 'IfcSpaceHeater): 3' /tmp/ifc.out && grep -c -E 'R0[123]' /tmp/ifc.out"
+check "write the example building" "cd /tmp && python3 /usr/share/clawbook-ifc/beispiele/beispielhaus-erzeugen.py /tmp/haus.ifc"
+check "IfcConvert"      "IfcConvert --version"
+check "IfcConvert to obj" "rm -f /tmp/haus.obj /tmp/haus.mtl; IfcConvert /usr/share/clawbook-ifc/beispiele/beispielhaus.ifc /tmp/haus.obj >/dev/null 2>&1; grep -c '^v ' /tmp/haus.obj"
+check "both libraries in one script" "python3 -c 'import ifcopenshell, OMPython, numpy; print(\"numpy\", numpy.__version__, numpy.__file__)'"
+check "venv with system packages" "rm -rf /tmp/venv-ew && python3 -m venv --system-site-packages /tmp/venv-ew && /tmp/venv-ew/bin/python -c 'import ifcopenshell, OMPython; print(\"ok\")'"
+echo "== clawbook-craft-anything"
+check "craft-anything-cli" "craft-anything-cli --version"
+check "doctor healthy"  "craft-anything-cli doctor | python3 -c 'import json,sys; d=json.load(sys.stdin); bad=[c[\"name\"] for c in d[\"checks\"] if c[\"status\"] not in (\"ok\",\"info\",\"warn\")]; print(\"healthy\", d[\"healthy\"], len(d[\"checks\"]), \"checks\"); sys.exit(0 if d[\"healthy\"] and not bad else 1)'"
+if [ "$(cat /usr/share/clawbook/update-beim-start.d/clawbook-craft-anything 2>/dev/null)" = craft-anything ]; then
+  ok "update-beim-start.d/clawbook-craft-anything: craft-anything"
+else
+  bad "update-beim-start.d/clawbook-craft-anything missing or wrong"
+fi
+check "craft-anything window under XWayland" "DISPLAY=:0 timeout 20 craft-anything >/tmp/craft.log 2>&1; rc=\$?; test \$rc = 124 && echo 'ran 20 s without crash' || { tail -n 3 /tmp/craft.log; false; }"
 echo "== VS Code lists and course descriptions"
 ls /usr/share/clawbook/vscode-extensions.d/
 check "clawbook stand"  "clawbook stand --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(len(d[\"pakete\"]), \"Pakete,\", len(d[\"vscode\"][\"container\"][\"erweiterungen\"]), \"Erweiterungen\")'"
-for k in kurs-inf kurs-swe kurs-iot; do
+for k in kurs-inf kurs-swe kurs-iot kurs-energiewender; do
   check "clawbook kurs vscode $k" "clawbook kurs vscode $k | head -n 1"
 done
 
