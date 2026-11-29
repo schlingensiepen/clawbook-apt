@@ -18,9 +18,9 @@ Python Debugger (`ms-python.debugpy`), Pylance
 
 ## Installieren
 
-Das Paket ist in keinem der Kurse `kurs-inf`, `kurs-swe` und
-`kurs-iot` enthalten. Einzeln installieren Sie es auf einem dieser
-Wege:
+Das Paket kommt mit dem Kurs `kurs-energiewender`; in `kurs-inf`,
+`kurs-swe` und `kurs-iot` ist es nicht enthalten. Einzeln installieren
+Sie es auf einem dieser Wege:
 
 - **Unter Windows** im Verwaltungs-Skript: PowerShell öffnen und den
   Befehl von der Startseite von clawbook ausführen:

@@ -89,6 +89,7 @@ Text (`clawbook-apt.asc`) und einmal binär (`clawbook-apt.gpg`).
 | [`kurs-inf`](packages/kurs-inf/README.md) | Ingenieurinformatik | clawbook-spring (mit clawbook-java), clawbook-webapi, clawbook-db-sqlite |
 | [`kurs-swe`](packages/kurs-swe/README.md) | Softwareengineering | clawbook-spring, clawbook-dotnet, clawbook-db-postgres, clawbook-db-sqlite, clawbook-webapi, clawbook-modeling |
 | [`kurs-iot`](packages/kurs-iot/README.md) | IoT | clawbook-embedded, clawbook-iot, clawbook-nodered, clawbook-security, clawbook-webapi |
+| [`kurs-energiewender`](packages/kurs-energiewender/README.md) | Energie-Wender | clawbook-modelica, clawbook-ifc, clawbook-python |
 
 Die Versionen der Fremdbestandteile stehen in `packages/<paket>/versions.env`
 und in den Lockfiles (`requirements.txt`, `package-lock.json`), die der
