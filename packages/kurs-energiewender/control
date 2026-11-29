@@ -5,7 +5,7 @@ Maintainer: clawbook-lehre <noreply@github.com>
 Depends: clawbook-modelica, clawbook-ifc, clawbook-python
 Section: metapackages
 Priority: optional
-Homepage: https://github.com/schlingensiepen/kurs-energiewender
+Homepage: https://github.com/Energie-Wender/kurs-energiewender
 X-Clawbook-Art: kurs
 Description: Kurs Energie-Wender
  Kurs-Paket für clawbook-lehre: Gebäudemodelle (BIM/IFC) auslesen und

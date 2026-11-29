@@ -114,5 +114,5 @@ dann **[1]** wählen.
 
 ## Links
 
-- Kurs-Repository: <https://github.com/schlingensiepen/kurs-energiewender>
+- Kurs-Repository: <https://github.com/Energie-Wender/kurs-energiewender>
 - Alle Kurse: <https://github.com/schlingensiepen/lehre>
